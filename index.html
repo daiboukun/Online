@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>ブロック崩し</title>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <style>
+        body{background-color:#f9f9f9;text-align:center;}
+        canvas{background-color:#fff;border:2px solid #333;margin:20px auto;display:block;}
+        canvas{background-color:#fff;border:2px solid #333;margin:20px auto;display:block;}
+    </style>
+</head>
+<body>
+    <h1>ガチ勢向け　ルール：改造禁止・バッテリーセーバーOFF・60FPS環境</h1>
+    <canvas id="pad"width="480"height="320"></canvas>
+    <canvas id="pad2"width="240"height="160"></canvas>
+    <p id="ID">少しお待ちください。30秒以上かかる場合は再読込してください。</p>
+    <button id="FB">全画面表示</button>
+    <input type="text"id="targetIdInput"placeholder="相手のIDをコピーして貼り付け">
+    <button id="Idbutton">OK</button>
+    <script>
+        console.log("始まってるよ！");
+        const IdSpase=document.getElementById("ID")
+        const dis=document.getElementById("pad");
+        const dis2=document.getElementById("pad2");
+        const inputid=document.getElementById("targetIdInput");
+        const kettei=document.getElementById("Idbutton");
+        const henko=dis.getContext("2d");
+        const henko2=dis2.getContext("2d");
+        let score=0;
+        let x=0;
+        let y=0;
+        let dx=0;
+        let dy=0;
+        let left=0;
+        let kazu=0;
+        let right=0;
+        let tekiX=null;
+        let tekiY=null;
+        let startmachi=0;
+        let tekiblockX=[];
+        let tekiblockY=[];
+        let tekiber=null;
+        let blockX=[1];
+        let blockY=[1];
+        const blockhaba=30;
+        const blocktakasa=20;
+        const radius=15;
+        let aitemachi=0;
+        let berx=0;
+        let bery=0;
+        let bersoku=8;
+        let blockumu=[1];
+        let blocksuu=0;
+        let on_gameloop=0;
+        let start=0;
+        let taime=0;
+        let win=0;
+        let Friend=null;
+        let teki_score=null;
+        let atack_counter=0;
+        const fB = document.getElementById("FB");
+        const tsushin=new Peer();
+        let conn=null;
+        let setsuzoku=0;
+        tsushin.on('open',(myId)=>{
+            let me=myId;
+            henko.fillText(`接続中...`,40,200);
+            IdSpase.textContent="あなたのID："+me;
+        });
+        function setup(){
+            conn.on("open",()=>{
+                setsuzoku=1;
+                console.log("接続が完了しました。")
+                henko.clearRect(0,0,dis.width,dis.height);
+                henko.font="50px sans-serif";
+                henko.fillStyle = "#000000";
+                henko.fillText("SpaceKey Start",60,160);
+            })
+            conn.on('data',(d)=>{
+                if(d==="PUSH"){
+                    if(startmachi===1){
+                        startmachi=0;
+                        aitemachi=0;
+                        gameloop();
+                    }
+                    else{
+                        aitemachi=1;
+                    }
+                }
+                else if(d==="gameover"){
+                    win=1;
+                }
+                else{
+                    kazu=d[0];
+                    tekiX=d[1];
+                    tekiY=d[2];
+                    tekiber=d[3];
+                    tekiblockX=d[4];
+                    tekiblockY=d[5];
+                    teki_score=d[6];
+                }
+            });
+        }
+        tsushin.on("connection",(connection)=>{
+            conn=connection;
+            setup();
+        });
+        function connect(targetId){
+            conn = tsushin.connect(targetId);
+            setup();
+        }
+        fB.addEventListener("click",() => {
+            dis.requestFullscreen();
+        })
+        window.addEventListener("keydown",(e) => {
+            if(e.code==="ArrowRight" || e.code==="KeyD"){
+                right=1;
+            }
+            if(e.code==="ArrowLeft" || e.code==="KeyA"){
+                left=1;
+            }
+            if(e.code==="Space"){
+                if(on_gameloop===0 && setsuzoku===1){
+                    on_gameloop=1;
+                    score=0;
+                    x=240;
+                    y=250;
+                    dx=5;
+                    dy=-5;
+                    blockX=[5,45,85,125,165,205,245,285,325,365,405,445,5,45,85,125,165,205,245,285,325,365,405,445,5,45,85,125,165,205,245,285,325,365,405,445,5,45,85,125,165,205,245,285,325,365,405,445];
+                    blockY=[20,20,20,20,20,20,20,20,20,20,20,20,50,50,50,50,50,50,50,50,50,50,50,50,80,80,80,80,80,80,80,80,80,80,80,80,110,110,110,110,110,110,110,110,110,110,110,110];
+                    berx=240;
+                    bery=290;
+                    teki_score=0;
+                    bersoku=dx*2.1;
+                    blockumu=[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1];
+                    blocksuu=48;
+                    atack_counter=0;
+                    start=performance.now();
+                    time=performance.now();
+                    if(aitemachi===1){
+                        conn.send("PUSH");
+                        aitemachi=0;
+                        startmachi=0;
+                        gameloop();
+                    }
+                    else{
+                        conn.send("PUSH");
+                        startmachi=1;
+                    }
+
+                }
+            }
+        })
+        window.addEventListener("keyup",(a) => {
+            if(a.code==="ArrowRight" || a.code==="KeyD"){
+                right=0;
+            }
+            if(a.code==="ArrowLeft" || a.code==="KeyA"){
+                left=0;
+            }
+        })
+        let time=performance.now();
+        kettei.addEventListener("click",()=>{
+            const aiteId=inputid.value;
+            if(aiteId!==""){
+                connect(aiteId);
+            }
+        })
+        function gameloop(){
+            if(conn&&conn.open){
+                conn.send([blocksuu,x,y,berx,blockX,blockY,score])
+            }
+            if(teki_score-atack_counter>8){
+                blockn();
+                atack_counter=teki_score;
+            }
+            if(performance.now()-time>bersoku*1000){
+                blockn();
+                time=performance.now();
+            }
+            for(let r=0;r<blocksuu;r++){
+                if(blockumu[r]===0){
+                    blocksuu=blocksuu-1;
+                    blockumu.splice(r,1);
+                    blockX.splice(r,1);
+                    blockY.splice(r,1);
+                    r=r-1;
+                    score=score+1;
+                }
+            }
+            henko.clearRect(0,0,dis.width,dis.height);
+            if(right===1){
+                berx=berx+bersoku;
+            }
+            if(left===1){
+                berx=berx-bersoku;
+            }
+            if(x+15>berx&&y+15>bery&&x-15<berx+80){
+                    console.log("救済措置1")
+                    dy = -Math.abs(dy);
+            }
+            for(let g=0;g<blocksuu;g++){
+                if(blockumu[g]==1){
+                    henko.fillStyle="#FF5733";
+                    henko.fillRect(blockX[g],blockY[g],blockhaba,blocktakasa);
+                }
+            }
+            henko.fillStyle="#25f315";
+            henko.fillRect(berx,bery,80,20);
+            henko.beginPath();
+            henko.arc(x,y,radius,0,Math.PI*2);
+            henko.fillStyle="#0095ff";
+            henko.fill();
+            henko.closePath();
+            henko.font = "20px sans-serif";
+            henko.fillStyle = "#000000";
+            henko.fillText(`score:${score}`,400,20);
+            taime=((performance.now()-start)/1000).toFixed(2);
+            henko.fillText(`time:${taime}`,20,20);
+            henko.fillText(`atackcount:${teki_score-atack_counter}`,200,20)
+            //ここから敵側
+            tekishori();
+            if(y-15<0){
+                console.log("コッチが動いた！");
+                dy = dy*-1
+            }
+            if(x-15<0||x+15>dis.width){
+                dx=dx*-1;
+            }
+            x=x+dx;
+            y=y+dy;
+            for(let i=0;i<blocksuu;i++){
+                if(blockumu[i]===1){
+                    if(x>blockX[i] && x<blockX[i]+blockhaba){
+                        console.log("ここまではいってる");
+                        if(y-15<blockY[i]+blocktakasa && y+15>blockY[i]){
+                            dy=dy*-1;
+                            blockumu.splice(i, 1, 0);
+                        }
+                    }                   
+                    if(y>blockY[i] && y<blockY[i]+blocktakasa){
+                        if(x-15<blockX[i]+blockhaba && x+15>blockX[i]){
+                            dx=dx*-1;
+                            blockumu.splice(i, 1, 0);
+                        }
+                    }
+                }
+            }
+            let blocknokori=blocksuu;
+            for(let n=0;n<blocksuu;n++){
+                if(blockumu[n]===0){
+                    blocknokori=blocknokori-1;
+                }
+            }
+            if(y+15>dis.height||blockY.includes(320)){
+                henko.font="50px sans-serif";
+                henko.fillStyle = "#000000";
+                henko.fillText("YOU LOSE",80,130);
+                henko.fillText("SpaceKey Restart",40,200);
+                conn.send("gameover");
+                on_gameloop=0;
+                tekishori();
+            }else if(win===1){
+                henko.font="50px sans-serif";
+                henko.fillStyle = "#000000";
+                henko.fillText("YOU WIN",80,130);
+                henko.fillText("SpaceKey Restart",40,200);
+                on_gameloop=0;
+            }else{
+                requestAnimationFrame(gameloop);
+            }
+        }
+        function blockn(){
+            for(let e=0;e<blocksuu;e++){
+                blockY.splice(e,1,blockY[e]+30);
+            }
+            for(let q=0;q<12;q++){
+                blockumu.unshift(1);
+                blockX.unshift((q*40)+5);
+                blockY.unshift(20);
+            }
+            blocksuu=blocksuu+12;
+        }
+        function tekishori(){
+            henko2.clearRect(0,0,dis2.width,dis2.height);
+            henko2.fillStyle="#25f315";
+            henko2.fillRect(tekiber/2,145,40,10);
+            henko2.beginPath();
+            henko2.arc(tekiX/2,tekiY/2,radius/2,0,Math.PI*2);
+            henko2.fillStyle="#0095ff";
+            henko2.fill();
+            henko2.closePath();
+            henko2.font = "10px sans-serif";
+            henko2.fillStyle = "#000000";
+            henko2.fillText(`score:${teki_score}`,200,10);
+            henko2.fillText(`time:${taime}`,10,10);
+            for(let b=0;b<kazu;b++){
+                henko2.fillStyle="#FF5733"
+                henko2.fillRect(tekiblockX[b]/2, tekiblockY[b]/2, blockhaba/2, blocktakasa/2);
+            }
+            if(on_gameloop===0){
+                requestAnimationFrame(tekishori);
+            }
+        }
+        henko.font="50px sans-serif";
+        henko.fillStyle = "#000000";
+    </script>
+</body>
+</html>
