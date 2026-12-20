@@ -58,6 +58,7 @@
         let Friend=null;
         let teki_score=null;
         let atack_counter=0;
+        let countdown=null;
         const fB = document.getElementById("FB");
         const tsushin=new Peer();
         let conn=null;
@@ -67,6 +68,18 @@
             henko.fillText(`接続中...`,40,200);
             IdSpase.textContent="あなたのID："+me;
         });
+        function count(){
+            henko.clearRect(0,0,dis.width,dis.height);
+            henko.font="50px sans-serif";
+            henko.fillStyle = "#000000";
+            if(performance.now()-countdown<3000){
+                henko.fillText(((3000-(performance.now() - countdown))/1000).toFixed(0),240,160);
+                requestAnimationFrame(count);
+            }
+            else{
+                gameloop();
+            }
+        }
         function setup(){
             conn.on("open",()=>{
                 setsuzoku=1;
@@ -81,15 +94,9 @@
                         startmachi=0;
                         aitemachi=0;
                         win=0;
+                        countdown=performance.now();
                         startmachi=0;
-                        henko.clearRect(0,0,dis.width,dis.height);
-                        henko.font="50px sans-serif";
-                        henko.fillStyle = "#000000";
-                        let countdown=performance.now();
-                        while(3-performance.now()-contdown>0){
-                            henko.fillText(3-performance.now()-contdown).toFixed(2);
-                        }
-                        gameloop();
+                        count();
                     }
                     else{
                         aitemachi=1;
@@ -151,14 +158,8 @@
                         conn.send("PUSH");
                         aitemachi=0;
                         startmachi=0;
-                        henko.clearRect(0,0,dis.width,dis.height);
-                        henko.font="50px sans-serif";
-                        henko.fillStyle = "#000000";
-                        let countdown=performance.now();
-                        while(3-performance.now()-contdown>0){
-                            henko.fillText(3-performance.now()-contdown).toFixed(2);
-                        }
-                        gameloop();
+                        countdown=performance.now();
+                        count();
                     }
                     else{
                         conn.send("PUSH");
