@@ -82,6 +82,7 @@
                     if(startmachi===1){
                         startmachi=0;
                         aitemachi=0;
+                        win=0;
                         gameloop();
                     }
                     else{
@@ -139,6 +140,7 @@
                     atack_counter=0;
                     start=performance.now();
                     time=performance.now();
+                    win=0;
                     if(aitemachi===1){
                         conn.send("PUSH");
                         aitemachi=0;
